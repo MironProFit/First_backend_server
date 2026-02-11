@@ -2,6 +2,11 @@
 const http = require('http')
 const fs = require('fs')
 
+const path = require('path')
+
+// создаем абсолютный путь к файлу
+const usersFilePath = path.join(__dirname, 'data', 'users.json')
+
 const hostname = '127.0.0.1'
 const port = 3003
 
@@ -50,8 +55,6 @@ const parseQueryString = (url) => {
 const server = http.createServer((req, res) => {
   // Устанавливаем базовые заголовки для всех ответов
   res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('X-Powered-By', 'Node.js HTTP Server')
 
   try {
     // Разбираем параметры запроса
@@ -71,8 +74,8 @@ const server = http.createServer((req, res) => {
       paramCount > 1 ||
       (paramCount === 1 && !['hello', 'users'].includes(paramKeys[0]))
     ) {
-      res.writeHead(500)
-      res.end('')
+      res.writeHead(404)
+      res.end('Некорректный запрос')
       return
     }
 
@@ -92,10 +95,10 @@ const server = http.createServer((req, res) => {
 
     // Случай 4: Параметр 'users'
     if (paramKeys[0] === 'users') {
-      readFileSafe('./data/users.json', (err, data) => {
+      readFileSafe(usersFilePath, (err, data) => {
         if (err) {
           res.writeHead(500)
-          res.end('')
+          res.end(`Список пользователей не найден`)
           return
         }
 
@@ -108,12 +111,12 @@ const server = http.createServer((req, res) => {
     }
 
     // Фолбэк: неизвестная ситуация
-    res.writeHead(500)
-    res.end('')
+    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Некорректный запрос')
   } catch (error) {
     console.error('Критическая ошибка обработки запроса:', error)
-    res.writeHead(500)
-    res.end('')
+    res.writeHead(404)
+    res.end('Критическая ошибка обработки запроса:', error)
   }
 })
 
